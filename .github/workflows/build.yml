@@ -1,0 +1,48 @@
+name: Build PS4 PKG
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make unzip
+
+      - name: Descargar OpenOrbis (toolchain para Linux)
+        run: |
+          mkdir -p $HOME/oo && cd $HOME/oo
+          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*linux*' || gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain
+          ls -la
+          for f in *.tar.gz; do [ -f "$f" ] && tar -xzf "$f"; done
+          for f in *.zip; do [ -f "$f" ] && unzip -q "$f"; done
+          ls -la
+
+      - name: Clonar samples
+        run: |
+          git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git $HOME/oo-src
+
+      - name: Compilar hello_world y generar PKG
+        run: |
+          TC=$(dirname $(find $HOME/oo -name link.x | head -n 1))
+          echo "Toolchain en: $TC"
+          export OO_PS4_TOOLCHAIN=$TC
+          chmod +x $TC/bin/linux/* || true
+          cp -r $HOME/oo-src/samples/hello_world $HOME/hello_world
+          cd $HOME/hello_world
+          make
+
+      - name: Subir PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps4-pkg
+          path: |
+            ~/hello_world/**/*.pkg
+          if-no-files-found: error
