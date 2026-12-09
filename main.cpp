@@ -227,7 +227,7 @@ int main() {
   // ---- video ----
   int video = sceVideoOutOpen(ORBIS_VIDEO_USER_MAIN, ORBIS_VIDEO_OUT_BUS_MAIN, 0, NULL);
   OrbisVideoOutBufferAttribute attr;
-  sceVideoOutSetBufferAttribute(&attr, ORBIS_VIDEO_OUT_PIXEL_FORMAT_B8_G8_R8_A8_SRGB,
+  sceVideoOutSetBufferAttribute(&attr, 0x80000000,
                                 ORBIS_VIDEO_OUT_TILING_MODE_LINEAR, ORBIS_VIDEO_OUT_ASPECT_RATIO_16_9,
                                 SCR_W, SCR_H, SCR_W);
   size_t one = (size_t)SCR_W * SCR_H * 4;
@@ -346,12 +346,7 @@ int main() {
       fillRect(tpx, tpy, tpw, tph, (b & ORBIS_PAD_BUTTON_TOUCH_PAD) ? 0xFF1E3A44 : C_PANEL);
       rectOutline(tpx, tpy, tpw, tph, 3, (b & ORBIS_PAD_BUTTON_TOUCH_PAD) ? C_CYAN : C_GRAY);
       drawText(tpx + 150, tpy - 40, "TOUCHPAD", 3, C_WHITE);
-      for (int i = 0; i < pd.touchData.touchNum && i < 2; i++) {
-        int px = tpx + (pd.touchData.touch[i].x * tpw) / 1920;
-        int py = tpy + (pd.touchData.touch[i].y * tph) / 942;
-        fillCircle(px, py, 14, i == 0 ? C_CYAN : C_PINK);
-      }
-      drawTextF(tpx, tpy + tph + 20, 2, C_WHITE, "DEDOS: %d", pd.touchData.touchNum);
+      drawText(tpx + 60, tpy + 80, "PRESIONA PARA PROBAR", 2, C_GRAY);
 
       // vibracion en pantalla
       drawText(tpx, 800, "VIBRACION", 3, C_WHITE);
@@ -359,7 +354,7 @@ int main() {
       drawTextF(tpx, 880, 2, C_WHITE, "PEQUENA: %03d", small);
     }
 
-    int r = sceVideoOutSubmitFlip(video, idx, ORBIS_VIDEO_OUT_FLIP_MODE_VSYNC, 0);
+    int r = sceVideoOutSubmitFlip(video, idx, ORBIS_VIDEO_OUT_FLIP_VSYNC, 0);
     if (r == 0) idx ^= 1;
     sceKernelUsleep(16000);
   }
