@@ -19,7 +19,16 @@ jobs:
       - name: Descargar OpenOrbis (toolchain para Linux)
         run: |
           mkdir -p $HOME/oo && cd $HOME/oo
-          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*linux*' || gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain
+          R=OpenOrbis/OpenOrbis-PS4-Toolchain
+          for tag in $(gh release list --repo $R --limit 15 --json tagName --jq '.[].tagName'); do
+            n=$(gh release view $tag --repo $R --json assets --jq '.assets|length')
+            echo "Release $tag -> $n archivos"
+            if [ "$n" -gt 0 ]; then
+              gh release view $tag --repo $R --json assets --jq '.assets[].name'
+              gh release download $tag --repo $R --pattern '*inux*' --clobber || gh release download $tag --repo $R --clobber
+              break
+            fi
+          done
           ls -la
           for f in *.tar.gz; do [ -f "$f" ] && tar -xzf "$f"; done
           for f in *.zip; do [ -f "$f" ] && unzip -q "$f"; done
