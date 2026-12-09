@@ -45,6 +45,18 @@ jobs:
           export OO_PS4_TOOLCHAIN=$TC
           chmod +x $TC/bin/linux/* || true
           cd $HOME/oo-src/samples/hello_world
+          mkdir -p sce_sys/about
+          if [ ! -f sce_sys/about/right.sprx ]; then
+            F=$(find $HOME/oo $HOME/oo-src -name right.sprx | head -n 1)
+            if [ -n "$F" ]; then
+              echo "Copiando right.sprx desde $F"
+              cp "$F" sce_sys/about/right.sprx
+            else
+              echo "right.sprx no encontrado, creando archivo vacio"
+              : > sce_sys/about/right.sprx
+            fi
+          fi
+          ls -R sce_sys
           make
           find $HOME/oo-src -name '*.pkg'
 
