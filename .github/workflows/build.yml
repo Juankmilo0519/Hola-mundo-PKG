@@ -44,14 +44,14 @@ jobs:
           echo "Toolchain en: $TC"
           export OO_PS4_TOOLCHAIN=$TC
           chmod +x $TC/bin/linux/* || true
-          cp -r $HOME/oo-src/samples/hello_world $HOME/hello_world
-          cd $HOME/hello_world
+          cd $HOME/oo-src/samples/hello_world
           make
+          find $HOME/oo-src -name '*.pkg'
 
       - name: Subir PKG
         uses: actions/upload-artifact@v4
         with:
           name: ps4-pkg
           path: |
-            ~/hello_world/**/*.pkg
+            /home/runner/oo-src/**/*.pkg
           if-no-files-found: error
