@@ -11,6 +11,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: Traer tu codigo
+        uses: actions/checkout@v4
+
       - name: Instalar dependencias
         run: |
           sudo apt-get update
@@ -38,13 +41,20 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git $HOME/oo-src
 
-      - name: Compilar hello_world y generar PKG
+      - name: Compilar tu app y generar PKG
         run: |
           TC=$(dirname $(find $HOME/oo -name link.x | head -n 1))
           echo "Toolchain en: $TC"
           export OO_PS4_TOOLCHAIN=$TC
           chmod +x $TC/bin/linux/* || true
+
+          echo "--- Diagnostico de librerias y cabeceras ---"
+          ls $TC/lib | grep -i -E "pad|videoout|userservice|kernel" || true
+          grep -rn -E "scePadSetVibration|scePadSetLightBar|OrbisPadVibeParam|OrbisPadColor" $TC/include | head -n 8 || true
+
           cd $HOME/oo-src/samples/hello_world
+          cp $GITHUB_WORKSPACE/main.cpp hello_world/main.cpp
+
           mkdir -p sce_sys/about
           if [ ! -f sce_sys/about/right.sprx ]; then
             F=$(find $HOME/oo $HOME/oo-src -name right.sprx | head -n 1)
@@ -56,14 +66,18 @@ jobs:
               : > sce_sys/about/right.sprx
             fi
           fi
-          ls -R sce_sys
-          make
-          find $HOME/oo-src -name '*.pkg'
+
+          make LIBS="-lc -lkernel -lc++ -lSceVideoOut -lScePad -lSceUserService"
+
+      - name: Juntar el PKG
+        run: |
+          mkdir -p $GITHUB_WORKSPACE/out
+          find $HOME/oo-src/samples/hello_world -name '*.pkg' -exec cp {} $GITHUB_WORKSPACE/out/ \;
+          ls -la $GITHUB_WORKSPACE/out
 
       - name: Subir PKG
         uses: actions/upload-artifact@v4
         with:
           name: ps4-pkg
-          path: |
-            /home/runner/oo-src/**/*.pkg
+          path: out/*.pkg
           if-no-files-found: error
